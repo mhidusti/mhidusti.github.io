@@ -56,6 +56,12 @@ export const GLOW = {
   grade: 0.78,
   lights: 0.55,
   follow: 40, // px the light patches follow the mouse
+  intensity: 0.65,
+center: {
+  x: 50,
+  y: 50,
+},
+ringSize: 55,
 };
 
 export const STATS = [

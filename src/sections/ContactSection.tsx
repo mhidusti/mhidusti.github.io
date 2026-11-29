@@ -54,7 +54,7 @@ export default function ContactSection() {
   const [error, setError] = useState('');
   const [topic, setTopic] = useState(TOPICS[3]);
 
-  const configured = FORM_ID && FORM_ID !== 'YOUR_FORMSPREE_ID';
+const configured = Boolean(FORM_ID);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
