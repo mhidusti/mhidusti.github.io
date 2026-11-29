@@ -82,7 +82,7 @@ function Row({
               {/* black veil – fades away on hover (change bg-black/80 to make it lighter / darker) */}
               <span
                 aria-hidden
-                className="pointer-events-none absolute inset-0 rounded-2xl bg-black/80 transition-opacity duration-700 group-hover:opacity-0"
+                className="pointer-events-none absolute inset-0 rounded-2xl bg-black/30 transition-opacity duration-700 group-hover:opacity-0"
               />
               <span className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between rounded-b-2xl bg-gradient-to-t from-black/80 to-transparent p-4 opacity-0 transition-opacity duration-500 group-hover:opacity-100">
                 <span className="text-sm font-medium text-white">{item.title}</span>

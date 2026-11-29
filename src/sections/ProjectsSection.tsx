@@ -1,128 +1,186 @@
 import { useRef } from 'react';
-import { motion, useScroll, useTransform, useReducedMotion } from 'framer-motion';
+import { motion, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion';
 import type { MotionValue } from 'framer-motion';
-import { ArrowUpRight } from 'lucide-react';
-import { PROJECTS, PROJECTS_SECTION } from '../data/content';
+import { ArrowUpRight, Compass, PenTool, Code2, ShieldCheck, Rocket } from 'lucide-react';
 import FadeIn from '../components/FadeIn';
 
-type Project = (typeof PROJECTS)[number];
+/* ────────────────────────────────────────────────────────────────
+   Process – "How I work". NOT about projects.
+   A scroll-driven timeline: a glowing line fills as you scroll and
+   each step lights up when the line reaches it. Steps alternate
+   left / right on desktop, stack on the left on mobile.
+   Self-contained (no data import). Drop-in replacement for the old
+   ProjectsSection file: use <ProcessSection /> in its place.
+   ──────────────────────────────────────────────────────────────── */
 
-/** hover = the preview video plays (it is only downloaded on the first hover) */
-function Media({ project }: { project: Project }) {
-  const vRef = useRef<HTMLVideoElement>(null);
-  return (
-    <div
-      data-cursor
-      className="relative aspect-[16/10] w-full overflow-hidden rounded-[28px] border border-white/10 bg-black sm:rounded-[36px] lg:rounded-[44px]"
-      onPointerEnter={() => {
-        const v = vRef.current;
-        if (!v) return;
-        v.preload = 'auto';
-        v.play().catch(() => undefined);
-      }}
-      onPointerLeave={() => vRef.current?.pause()}
-    >
-      <img src={project.image} alt={project.name} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
-      <video
-        ref={vRef}
-        muted
-        loop
-        playsInline
-        preload="none"
-        poster={project.image}
-        className="absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-500 [.group:hover_&]:opacity-100"
-      >
-        <source src={project.video} type="video/mp4" />
-      </video>
-    </div>
-  );
-}
+const STYLE = `
+.pc-glow{background:
+  radial-gradient(560px 380px at 80% 8%, rgba(138,61,255,.2), transparent 70%),
+  radial-gradient(520px 360px at 8% 60%, rgba(255,42,61,.11), transparent 70%);}
+.pc-line{background:linear-gradient(180deg,#8a3dff,#ff2a3d);box-shadow:0 0 18px rgba(138,61,255,.7);}
+.pc-glass{background:rgba(255,255,255,.05);backdrop-filter:blur(18px) saturate(1.3);
+  -webkit-backdrop-filter:blur(18px) saturate(1.3);border:1px solid rgba(255,255,255,.12);
+  box-shadow:0 24px 60px -28px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.1);}
+.pc-grad{background:linear-gradient(100deg,#8a3dff,#ff2a3d);-webkit-background-clip:text;background-clip:text;color:transparent;}
+`;
 
-function Card({
-  project,
+const STEPS = [
+  {
+    icon: Compass,
+    title: 'Discover',
+    text: 'We talk about the idea, the users and the goals. I turn it into a clear scope, so nobody builds the wrong thing.',
+    out: ['Scope', 'Tech choice', 'Timeline'],
+  },
+  {
+    icon: PenTool,
+    title: 'Plan & design',
+    text: 'Page structure, data model and API are planned first. Then the interface is shaped to feel clean, fast and on brand.',
+    out: ['Architecture', 'UI direction', 'API design'],
+  },
+  {
+    icon: Code2,
+    title: 'Build',
+    text: 'React on the front, Django or FastAPI on the back. Small steps, regular demos, clean and readable code.',
+    out: ['React UI', 'Django / FastAPI', 'Database'],
+  },
+  {
+    icon: ShieldCheck,
+    title: 'Test & polish',
+    text: 'Edge cases, speed, responsiveness and security get checked before anyone else sees it. Details matter here.',
+    out: ['Testing', 'Performance', 'Security'],
+  },
+  {
+    icon: Rocket,
+    title: 'Launch & support',
+    text: 'Deployment, domain, monitoring and handover. I stay around afterwards for fixes and the next improvements.',
+    out: ['Deployment', 'Docs', 'Ongoing help'],
+  },
+];
+
+function Step({
+  step,
   index,
-  total,
   progress,
 }: {
-  project: Project;
+  step: (typeof STEPS)[number];
   index: number;
-  total: number;
   progress: MotionValue<number>;
 }) {
-  const reduce = useReducedMotion();
-  const targetScale = 1 - (total - 1 - index) * 0.03;
-  const range: [number, number] = [index / total, 1];
-  const scale = useTransform(progress, range, reduce ? [1, 1] : [1, targetScale]);
+  const start = index / STEPS.length;
+  const lit = useTransform(progress, [Math.max(0, start - 0.1), start + 0.04], [0.28, 1]);
+  const shift = useTransform(progress, [Math.max(0, start - 0.1), start + 0.04], [18, 0]);
+  const right = index % 2 === 1;
+  const Icon = step.icon;
 
   return (
-    <div className="sticky top-24 flex h-[92vh] min-h-[560px] items-start md:top-28">
-      <motion.article
-        style={{ scale, top: index * 28, transformOrigin: 'top center' }}
-        className="group relative w-full rounded-[34px] border-2 border-[#D7E2EA]/70 bg-[#0C0C0C] p-4 sm:rounded-[44px] sm:p-6 lg:rounded-[56px] lg:p-8"
+    <li className="relative grid grid-cols-[2.75rem_1fr] gap-5 pb-12 last:pb-0 md:grid-cols-[1fr_4rem_1fr] md:gap-0 md:pb-20">
+      {/* node */}
+      <div className="relative z-10 flex justify-center md:order-2">
+        <motion.span
+          style={{ opacity: lit }}
+          className="pc-glass flex h-11 w-11 items-center justify-center rounded-full text-white md:h-14 md:w-14"
+        >
+          <Icon size={20} />
+        </motion.span>
+      </div>
+
+      {/* card */}
+      <motion.div
+        style={{ opacity: lit, y: shift }}
+        className={`${right ? 'md:order-3 md:pl-6' : 'md:order-1 md:pr-6'} min-w-0`}
       >
-        <div className="grid gap-6 lg:grid-cols-[0.8fr_1.2fr] lg:gap-10">
-          <div className="flex flex-col justify-between gap-6 lg:py-2 lg:pl-2">
-            <div>
-              <div className="flex items-start justify-between gap-4">
-                <span className="font-display font-black leading-none text-white/15" style={{ fontSize: 'clamp(3rem, 8vw, 120px)' }}>
-                  {String(index + 1).padStart(2, '0')}
-                </span>
-                <span className="mt-2 rounded-full border border-white/15 px-3 py-1 text-[10px] uppercase tracking-[0.22em] text-white/60">
-                  {project.category}
-                </span>
-              </div>
-              <h3 className="mt-4 font-display text-3xl font-bold leading-tight text-white md:text-4xl">{project.name}</h3>
-              <p className="mt-3 max-w-md text-sm leading-relaxed text-white/60 md:text-base">{project.text}</p>
-              <ul className="mt-5 flex flex-wrap gap-2">
-                {project.tags.map((t) => (
-                  <li key={t} className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-white/75">
-                    {t}
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <a
-              href={project.href}
-              data-cursor
-              className="group/btn inline-flex w-fit items-center gap-2 rounded-full border-2 border-[#D7E2EA] px-7 py-3 text-xs font-medium uppercase tracking-widest text-[#D7E2EA] transition-colors duration-300 hover:bg-[#D7E2EA]/10 sm:px-9 sm:text-sm"
-            >
-              Live Project
-              <ArrowUpRight size={16} className="transition-transform duration-500 group-hover/btn:-translate-y-0.5 group-hover/btn:translate-x-0.5" />
-            </a>
+        <div className="pc-glass rounded-[28px] p-6 sm:p-8">
+          <div className="flex items-center justify-between gap-4">
+            <span className="pc-grad font-display text-5xl font-black leading-none sm:text-6xl">
+              {String(index + 1).padStart(2, '0')}
+            </span>
+            <span className="text-[10px] uppercase tracking-[0.28em] text-white/45">Step</span>
           </div>
-
-          <Media project={project} />
+          <h3 className="mt-5 font-display text-2xl font-bold text-white sm:text-3xl">{step.title}</h3>
+          <p className="mt-3 text-sm leading-relaxed text-white/65 sm:text-base">{step.text}</p>
+          <ul className="mt-5 flex flex-wrap gap-2">
+            {step.out.map((o) => (
+              <li key={o} className="rounded-full border border-white/12 bg-white/5 px-3 py-1 text-xs text-white/75">
+                {o}
+              </li>
+            ))}
+          </ul>
         </div>
-      </motion.article>
-    </div>
+      </motion.div>
+
+      {/* empty opposite column keeps the zig-zag on desktop */}
+      <div aria-hidden className={`hidden md:block ${right ? 'md:order-1' : 'md:order-3'}`} />
+    </li>
   );
 }
 
-/** sticky stacking cards: each card scales down a little while the next one slides over it */
-export default function ProjectsSection() {
-  const container = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({ target: container, offset: ['start start', 'end end'] });
+export default function ProcessSection() {
+  const reduce = !!useReducedMotion();
+  const ref = useRef<HTMLOListElement>(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start 75%', 'end 55%'] });
+  const smooth = useSpring(scrollYProgress, { stiffness: 90, damping: 24, mass: 0.4 });
+  const progress = reduce ? scrollYProgress : smooth;
+  const fill = useTransform(progress, [0, 1], ['0%', '100%']);
 
   return (
     <section
-      id="projects"
-      className="relative z-10 -mt-10 rounded-t-[40px] bg-ink px-5 pb-24 pt-20 sm:-mt-12 sm:rounded-t-[50px] sm:px-8 md:-mt-14 md:rounded-t-[60px] md:px-10 md:pt-28"
+      id="process"
+      className="relative z-10 -mt-10 overflow-hidden rounded-t-[40px] bg-ink px-5 pb-24 pt-20 sm:-mt-12 sm:rounded-t-[50px] sm:px-8 md:-mt-14 md:rounded-t-[60px] md:px-10 md:pb-32 md:pt-28"
     >
+      <style>{STYLE}</style>
+      <div aria-hidden className="pc-glow pointer-events-none absolute inset-0" />
+
       <FadeIn y={40}>
-        <h2
-          className="mb-14 bg-[linear-gradient(180deg,#8a919a_0%,#e8edf2_100%)] bg-clip-text text-center font-display font-black uppercase leading-none tracking-tight text-transparent sm:mb-20 md:mb-24"
-          style={{ fontSize: 'clamp(3rem, 12vw, 160px)', WebkitTextFillColor: 'transparent' }}
-        >
-          {PROJECTS_SECTION.title}
-        </h2>
+        <div className="relative mb-16 text-center sm:mb-20 md:mb-28">
+          <p className="mb-5 inline-flex items-center gap-3 text-[11px] font-medium uppercase tracking-[0.3em] text-white/60">
+            <span className="h-px w-10 bg-white/40" />
+            03 — How I work
+            <span className="h-px w-10 bg-white/40" />
+          </p>
+          <h2
+            className="bg-[linear-gradient(180deg,#8a919a_0%,#e8edf2_100%)] bg-clip-text font-display font-black uppercase leading-none tracking-tight text-transparent"
+            style={{ fontSize: 'clamp(3rem, 12vw, 160px)', WebkitTextFillColor: 'transparent' }}
+          >
+            Process
+          </h2>
+          <p className="mx-auto mt-6 max-w-xl text-base font-light leading-relaxed text-white/60 sm:text-lg">
+            Five clear steps from a rough idea to a product that is live, fast and looked after.
+          </p>
+        </div>
       </FadeIn>
 
-      <div ref={container} className="mx-auto max-w-[1400px]">
-        {PROJECTS.map((p, i) => (
-          <Card key={p.name} project={p} index={i} total={PROJECTS.length} progress={scrollYProgress} />
-        ))}
+      <div className="relative mx-auto max-w-5xl">
+        {/* spine */}
+        <div
+          aria-hidden
+          className="absolute bottom-0 left-[1.375rem] top-0 w-px bg-white/12 md:left-1/2 md:-translate-x-1/2"
+        >
+          <motion.div className="pc-line w-px origin-top" style={{ height: fill }} />
+        </div>
+
+        <ol ref={ref} className="relative">
+          {STEPS.map((s, i) => (
+            <Step key={s.title} step={s} index={i} progress={progress} />
+          ))}
+        </ol>
       </div>
+
+      <FadeIn y={30} className="relative mx-auto mt-20 flex max-w-5xl flex-col items-center gap-6 text-center">
+        <p className="font-display text-2xl font-semibold text-white sm:text-4xl">
+          Got an idea? <span className="pc-grad">Let&apos;s run it through the steps.</span>
+        </p>
+        <a
+          href="#contact"
+          data-cursor
+          className="group inline-flex items-center gap-2 rounded-full bg-white px-8 py-4 text-sm font-medium text-ink transition-transform duration-500 hover:-translate-y-0.5"
+        >
+          Start a project
+          <ArrowUpRight
+            size={16}
+            className="transition-transform duration-500 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+          />
+        </a>
+      </FadeIn>
     </section>
   );
 }

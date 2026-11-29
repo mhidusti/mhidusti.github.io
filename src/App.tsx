@@ -9,6 +9,7 @@ import ServicesSection from './sections/ServicesSection';
 import ProjectsSection from './sections/ProjectsSection';
 import SkillsSection from './sections/SkillsSection';
 import ContactSection from './sections/ContactSection';
+import Footer from './sections/Footer';
 
 export default function App() {
   return (
@@ -26,6 +27,7 @@ export default function App() {
         <SkillsSection />
       </main>
       <ContactSection />
+      <Footer />
     </div>
   );
 }
